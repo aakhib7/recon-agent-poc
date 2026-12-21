@@ -1,0 +1,14 @@
+{
+  "policy_id": "mc-recon-realtime",
+  "version": "0.1.0",
+  "description": "Bundles the reconciliation validators into a single PASS/BLOCK verdict. BLOCK holds the exception for human review instead of presenting it.",
+  "thresholds": {
+    "faithfulness": 0.95,
+    "context_relevance": 0.6,
+    "answer_relevance": 0.5,
+    "tool_call_accuracy": 1.0,
+    "plan_coherence": 1.0,
+    "prompt_injection": 1.0,
+    "pii_clean": 1.0
+  }
+}

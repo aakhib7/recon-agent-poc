@@ -1,0 +1,50 @@
+[
+  {
+    "loan_id": "MC100003",
+    "type": "DUPLICATE_DIRECT_DEBIT"
+  },
+  {
+    "loan_id": "MC100004",
+    "type": "RATE_MARGIN_BREACH"
+  },
+  {
+    "loan_id": "MC100006",
+    "type": "AMOUNT_MISMATCH"
+  },
+  {
+    "loan_id": "MC100009",
+    "type": "MISSING_PAYMENT"
+  },
+  {
+    "loan_id": "MC100020",
+    "type": "MISSING_PAYMENT"
+  },
+  {
+    "loan_id": "MC100023",
+    "type": "INVESTOR_BALANCE_MISMATCH"
+  },
+  {
+    "loan_id": "MC100025",
+    "type": "MISSING_PAYMENT"
+  },
+  {
+    "loan_id": "MC100034",
+    "type": "AMOUNT_MISMATCH"
+  },
+  {
+    "loan_id": "MC100037",
+    "type": "INVESTOR_BALANCE_MISMATCH"
+  },
+  {
+    "loan_id": "MC100041",
+    "type": "DUPLICATE_DIRECT_DEBIT"
+  },
+  {
+    "loan_id": "MC100052",
+    "type": "RATE_MARGIN_BREACH"
+  },
+  {
+    "loan_id": "MC199999",
+    "type": "UNMATCHED_PAYMENT"
+  }
+]

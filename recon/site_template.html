@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reconciliation & Anomaly Detection Agent · PoC walkthrough</title>
+<style>
+:root{--ink:#14181f;--muted:#5d6674;--line:#e4e7ec;--bg:#f7f8fa;--card:#fff;--navy:#102a43;--accent:#1f6feb;
+--code:#0f766e;--codebg:#e6f6f4;--llm:#6d28d9;--llmbg:#f1ebfd;--human:#b45309;--humanbg:#fdf1e3;--val:#be185d;--valbg:#fce8f1;
+--pass:#15803d;--passbg:#e7f6ec;--block:#b91c1c;--blockbg:#fdeaea}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+a{color:var(--accent)}code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.86em}
+header{background:linear-gradient(135deg,#0b1f33,#163b63);color:#fff;padding:40px 20px 28px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+header .eyebrow{text-transform:uppercase;letter-spacing:.12em;font-size:12px;opacity:.7}
+header h1{font-size:30px;line-height:1.15;margin:8px 0 10px;font-weight:700}
+header p.lead{max-width:760px;opacity:.88;margin:0 0 18px}
+.btns{display:flex;gap:10px;flex-wrap:wrap}.btn{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:8px;font-weight:600;font-size:14px;text-decoration:none;border:1px solid rgba(255,255,255,.35);color:#fff}
+.btn.primary{background:#fff;color:#0b1f33;border-color:#fff}
+.toggle{display:inline-flex;background:rgba(255,255,255,.12);border-radius:10px;padding:4px;margin-top:22px;flex-wrap:wrap}
+.toggle button{border:0;background:transparent;color:#fff;padding:8px 14px;border-radius:7px;font:inherit;font-size:14px;cursor:pointer;opacity:.8}
+.toggle button.on{background:#fff;color:#0b1f33;opacity:1;font-weight:600}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:-18px auto 0;position:relative}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.kpi b{display:block;font-size:24px;font-variant-numeric:tabular-nums}.kpi span{color:var(--muted);font-size:12.5px}
+section{margin:34px 0}h2{font-size:20px;margin:0 0 4px}h2 .n{color:var(--muted);font-weight:500;margin-right:8px}
+.sub{color:var(--muted);margin:0 0 16px;max-width:800px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.pipe{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}
+.step{border-radius:10px;padding:12px;border:1px solid var(--line);background:#fff;position:relative}
+.step .who{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding:2px 7px;border-radius:999px;display:inline-block;margin-bottom:6px}
+.step b{display:block;font-size:14px}.step small{color:var(--muted);font-size:12.5px;display:block;margin-top:2px}
+.w-code{color:var(--code);background:var(--codebg)}.w-llm{color:var(--llm);background:var(--llmbg)}.w-human{color:var(--human);background:var(--humanbg)}.w-val{color:var(--val);background:var(--valbg)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.tabs button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px;font:inherit;font-size:13.5px;cursor:pointer}
+.tabs button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.tablewrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em;background:#fafbfc}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+.bar{height:8px;background:#eef1f5;border-radius:6px;overflow:hidden;min-width:80px}.bar i{display:block;height:100%;background:var(--accent);border-radius:6px}
+.note{font-size:13px;color:var(--muted);margin-top:10px}
+.gate{display:flex;gap:12px;align-items:flex-start;background:var(--humanbg);border:1px solid #f3d7b1;color:#7a3e06;border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:14px}
+.pill{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;letter-spacing:.03em}
+.PASS{color:var(--pass);background:var(--passbg)}.BLOCK{color:var(--block);background:var(--blockbg)}
+.P1{color:#9a3412;background:#fff1e6}.P2{color:#475467;background:#f2f4f7}
+.ex{border:1px solid var(--line);border-radius:10px;background:#fff;margin-bottom:8px;overflow:hidden}
+.ex.blocked{border-color:#f3c2c2}
+.ex summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:78px 92px 1fr auto auto;gap:10px;align-items:center;padding:11px 14px;font-size:14px}
+.ex summary::-webkit-details-marker{display:none}.ex summary .t{font-weight:600}
+.ex .body{padding:4px 16px 16px;border-top:1px solid var(--line);display:grid;grid-template-columns:1.3fr 1fr;gap:18px}
+.ex .body h4{margin:12px 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.rationale{background:#fafbfc;border-left:3px solid var(--accent);padding:10px 12px;border-radius:6px;font-size:14px}
+.reasons{background:var(--blockbg);color:var(--block);border-radius:8px;padding:8px 12px;font-size:13.5px;margin-top:8px}
+.kv{font-size:13px;width:100%}.kv td{padding:4px 6px;white-space:normal}.kv td:first-child{color:var(--muted)}
+.score{display:grid;grid-template-columns:130px 1fr 44px;gap:8px;align-items:center;font-size:12.5px;margin:4px 0}
+.score .bar i.bad{background:var(--block)}.score .bar i.ok{background:var(--pass)}
+.filters{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.wf{font-size:12.5px}.wf .row{display:grid;grid-template-columns:200px 1fr 70px;gap:10px;align-items:center;padding:3px 0;border-bottom:1px dashed #eef0f3}
+.wf .track{position:relative;height:14px;background:#f5f6f8;border-radius:4px}.wf .seg{position:absolute;top:2px;height:10px;border-radius:3px;min-width:3px}
+.seg.AGENT_EXEC{background:#94a3b8}.seg.MODEL_EXEC{background:var(--llm)}.seg.TOOL_EXEC{background:var(--code)}.seg.HUMAN_REVIEW{background:var(--human)}.seg.VALIDATION{background:var(--val)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-bottom:10px}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.ctrl{border:1px solid var(--line);border-radius:10px;padding:14px;background:#fff}.ctrl b{display:block}.ctrl .art{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+footer{color:var(--muted);font-size:13px;padding:30px 0 50px;border-top:1px solid var(--line);margin-top:40px}
+@media (max-width:760px){header h1{font-size:24px}.ex summary{grid-template-columns:70px 1fr auto;}.ex summary .hide-s{display:none}.ex .body,.two{grid-template-columns:1fr}.wf .row{grid-template-columns:120px 1fr 54px}.score{grid-template-columns:110px 1fr 40px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="eyebrow">Proof of concept · Use Case 1</div>
+    <h1>Reconciliation &amp; Anomaly Detection Agent</h1>
+    <p class="lead">Reconciles a mortgage servicing extract against a bank payments file and an investor report. The LLM maps, classifies and explains; <b>every number is computed by deterministic code</b>; an analyst confirms the mapping before anything runs; and each exception is checked by validators that return a single PASS or BLOCK before it reaches a person.</p>
+    <div class="btns">
+      <a class="btn primary" id="cs" target="_blank" rel="noopener">▶ Run the live API in Codespaces</a>
+      <a class="btn" id="gh" target="_blank" rel="noopener">View source on GitHub</a>
+    </div>
+    <div class="toggle" id="toggle">
+      <button data-i="0" class="on">Standard run</button>
+      <button data-i="1">Run with a hallucinated figure injected</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="kpis" id="kpis"></div>
+
+  <section>
+    <h2><span class="n">01</span>How the agent works</h2>
+    <p class="sub">A LangGraph state machine. Colour shows who does each step. The LLM never touches arithmetic, and nothing reconciles until a person approves the field mapping.</p>
+    <div class="pipe" id="pipe"></div>
+  </section>
+
+  <section>
+    <h2><span class="n">02</span>Input files</h2>
+    <p class="sub">Anonymised mock data with known seeded errors. Each file names its columns differently, so the mapping step is real work. One payment narrative carries a prompt-injection attempt and an email address.</p>
+    <div class="card"><div class="tabs" id="inTabs"></div><div class="tablewrap" id="inTable"></div><div class="note" id="inNote"></div></div>
+  </section>
+
+  <section>
+    <h2><span class="n">03</span>Human checkpoint: field mapping</h2>
+    <p class="sub">The LLM proposes how each source column maps to the canonical schema. The graph pauses at a LangGraph <code>interrupt</code>; a mapping that references a column that does not exist is rejected and loops back to the analyst.</p>
+    <div class="card"><div class="gate" id="gate"></div><div class="tabs" id="mapTabs"></div><div class="tablewrap" id="mapTable"></div></div>
+  </section>
+
+  <section>
+    <h2><span class="n">04</span>Exceptions and remediation log</h2>
+    <p class="sub">Each exception carries an owner, priority, plain-English rationale, the engine's evidence, validator scores and an audit block. <b>BLOCK</b> holds the exception for human review instead of presenting it. Tap a row to expand.</p>
+    <div class="filters" id="filters"></div>
+    <div id="exList"></div>
+  </section>
+
+  <section>
+    <h2><span class="n">05</span>Validation policy</h2>
+    <p class="sub">The validators are bundled into one realtime policy. Any score under its threshold produces a BLOCK.</p>
+    <div class="two"><div class="card"><h3 style="margin:0 0 10px;font-size:15px">Thresholds</h3><div class="tablewrap" id="policy"></div></div>
+    <div class="card"><h3 style="margin:0 0 10px;font-size:15px">Mean score across this run</h3><div id="means"></div></div></div>
+  </section>
+
+  <section>
+    <h2><span class="n">06</span>Trace</h2>
+    <p class="sub">Every step emits a typed span (the Disseqt SDK interface): orchestration, each model call with tokens and cost, each tool call, human decisions and validations.</p>
+    <div class="card"><div class="legend" id="legend"></div><div class="wf" id="wf"></div><div class="note" id="lat"></div></div>
+  </section>
+
+  <section>
+    <h2><span class="n">07</span>Accuracy and baseline</h2>
+    <p class="sub">Detection is scored against the answer key generated with the data. The PoC is measured against a Week 1 baseline of the current manual process.</p>
+    <div class="two"><div class="card" id="acc"></div><div class="card" id="base"></div></div>
+  </section>
+
+  <section>
+    <h2><span class="n">08</span>Bridge to Use Case 2: EU AI Act controls</h2>
+    <p class="sub">The agent already emits the evidence the three controls need, so compliance reporting reads from the same trace store with no schema change.</p>
+    <div class="pipe" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">
+      <div class="ctrl"><span class="art">Art 15 · Accuracy &amp; robustness</span><b>TECH-RAG-GROUNDING-CITE</b><small class="note">Evidence: <code>faithfulness</code> and <code>context_relevance</code> scores on every exception.</small></div>
+      <div class="ctrl"><span class="art">Art 14 · Human oversight</span><b>TECH-HUMAN-LOOP</b><small class="note">Evidence: <code>HUMAN_REVIEW</code> spans for mapping confirmation and each analyst decision.</small></div>
+      <div class="ctrl"><span class="art">Art 12 · Record-keeping</span><b>TECH-LOG-PIPELINE</b><small class="note">Evidence: the trace store plus each log entry's audit block (model, inputs, verdict, engine and policy version, approver).</small></div>
+    </div>
+  </section>
+
+  <footer id="foot"></footer>
+</div>
+
+<script>
+const D = __PAYLOAD__;
+let R = D.runs[0];
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const gbp = n => typeof n === "number" ? n.toLocaleString("en-GB",{minimumFractionDigits:2,maximumFractionDigits:2}) : esc(n);
+const nice = s => s.replace(/_/g," ").toLowerCase().replace(/^./,c=>c.toUpperCase());
+
+$("#gh").href = `https://github.com/${D.repo}`;
+$("#cs").href = `https://codespaces.new/${D.repo}?quickstart=1`;
+
+const STEPS = [
+  ["code","Ingest & profile","Parse, profile, scan for injection & PII, redact"],
+  ["llm","Propose mapping","Source columns → canonical schema"],
+  ["human","Confirm mapping","Analyst approves before anything runs"],
+  ["code","Reconcile","Match, net, compare. No LLM"],
+  ["llm","Classify","One of 6 fixed exception types"],
+  ["llm","Draft rationale","Plain English, engine figures only"],
+  ["val","Validate","Validators + PASS/BLOCK policy"],
+  ["code","Emit log","Owner, priority, evidence, audit"],
+];
+const WHO = {code:"Code",llm:"LLM",human:"Human",val:"Validators"};
+$("#pipe").innerHTML = STEPS.map(([w,t,s],i)=>`<div class="step"><span class="who w-${w}">${WHO[w]}</span><b>${i+1}. ${t}</b><small>${s}</small></div>`).join("");
+
+// inputs
+const inKeys = Object.keys(D.inputs);
+function showIn(k){
+  const t = D.inputs[k];
+  $("#inTabs").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.k===k));
+  $("#inTable").innerHTML = `<table><tr>${t.columns.map(c=>`<th>${esc(c)}</th>`).join("")}</tr>${t.rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</table>`;
+  $("#inNote").innerHTML = `Showing ${t.rows.length} of ${t.total} rows · <a href="data/${t.file}" download>Download ${t.file}</a> · <a href="data/answer_key.json" download>answer_key.json</a>`;
+}
+$("#inTabs").innerHTML = inKeys.map(k=>`<button data-k="${k}">${nice(k)}</button>`).join("");
+$("#inTabs").onclick = e => e.target.dataset.k && showIn(e.target.dataset.k);
+showIn(inKeys[0]);
+
+let mapKey = "servicing", filter = "ALL";
+function render(){
+  const s = R.score, m = R.metrics, total = m.pass + m.block;
+  const latency = R.spans.filter(x=>x.type==="AGENT_EXEC").reduce((a,x)=>a+x.ms,0);
+  $("#kpis").innerHTML = [
+    [`${s.true_positives}/${s.seeded_errors}`,"seeded errors detected"],
+    [s.precision.toFixed(2),"precision"],[s.recall.toFixed(2),"recall"],
+    [m.pass,"PASS → analyst"],[m.block,"BLOCK → held for review"],
+    [`${(latency/1000).toFixed(2)}s`,"end-to-end run time"],
+    [m.cost_usd>0?`$${m.cost_usd.toFixed(4)}`:"$0",m.cost_usd>0?"LLM cost this run":"LLM cost (offline fallback)"],
+  ].map(([b,t])=>`<div class="kpi"><b>${b}</b><span>${t}</span></div>`).join("");
+
+  // mapping
+  const human = R.spans.find(x=>x.name==="mapping_confirmation");
+  $("#gate").innerHTML = `<span>⏸</span><div><b>Run paused for human review.</b> Mapping confirmed by <b>${esc(human.attrs.approver)}</b> with ${human.attrs.edits} edit(s). Mapping hash <span class="mono">${esc(human.attrs.mapping_hash)}</span> is written into every log entry's audit block.</div>`;
+  $("#mapTabs").innerHTML = Object.keys(R.proposed).map(k=>`<button data-k="${k}" class="${k===mapKey?"on":""}">${nice(k)}</button>`).join("");
+  const p = R.proposed[mapKey];
+  $("#mapTable").innerHTML = `<table><tr><th>Canonical field</th><th>Source column</th><th>Confidence</th></tr>${Object.entries(p.mapping).map(([f,c])=>{
+    const cf = (p.confidence||{})[f] ?? 0; return `<tr><td class="mono">${esc(f)}</td><td>${esc(c ?? "unmapped")}</td><td><div style="display:flex;gap:8px;align-items:center"><div class="bar" style="width:110px"><i style="width:${cf*100}%"></i></div>${cf.toFixed(2)}</div></td></tr>`}).join("")}</table>`;
+
+  // exceptions
+  const counts = {ALL:R.entries.length,PASS:R.entries.filter(e=>e.verdict==="PASS").length,BLOCK:R.entries.filter(e=>e.verdict==="BLOCK").length};
+  $("#filters").innerHTML = ["ALL","PASS","BLOCK"].map(f=>`<div class="tabs" style="margin:0"><button data-f="${f}" class="${f===filter?"on":""}">${f==="ALL"?"All":f} (${counts[f]})</button></div>`).join("");
+  const th = D.policy.thresholds;
+  $("#exList").innerHTML = R.entries.filter(e=>filter==="ALL"||e.verdict===filter).map(e=>`
+  <details class="ex ${e.verdict==="BLOCK"?"blocked":""}">
+    <summary><span class="mono">${e.exception_id}</span><span class="mono">${e.loan_id}</span><span class="t">${nice(e.exception_type)}<span class="hide-s" style="color:var(--muted);font-weight:400"> · ${esc(e.owner)}</span></span><span class="pill ${e.priority} hide-s">${e.priority}</span><span class="pill ${e.verdict}">${e.verdict}</span></summary>
+    <div class="body">
+      <div>
+        <h4>Rationale (LLM-drafted)</h4><div class="rationale">${esc(e.rationale)}</div>
+        ${e.block_reasons.length?`<div class="reasons"><b>Held for review:</b> ${e.block_reasons.map(esc).join("; ")}${e.validator_scores.prompt_injection<1?" (the payment narrative contains an instruction aimed at the AI and an email address; it was redacted before any LLM call)":""}</div>`:""}
+        <h4>Engine evidence (deterministic)</h4>
+        <table class="kv">${Object.entries(e.evidence).map(([k,v])=>`<tr><td>${esc(nice(k))}</td><td class="mono">${Array.isArray(v)?esc(v.join(", ")):(typeof v==="number"?(Number.isInteger(v)?v:gbp(v)):esc(v))}</td></tr>`).join("")}</table>
+      </div>
+      <div>
+        <h4>Validator scores</h4>
+        ${Object.entries(e.validator_scores).map(([k,v])=>`<div class="score"><span>${esc(k)}</span><div class="bar"><i class="${v>=th[k]?"ok":"bad"}" style="width:${v*100}%"></i></div><span class="mono">${v.toFixed(2)}</span></div>`).join("")}
+        <h4>Remediation</h4><div style="font-size:13.5px"><b>${esc(e.owner)}</b> · ${esc(e.suggested_action)}</div>
+        <h4>Audit</h4>
+        <table class="kv">${["engine_signal","engine_version","mapping_hash","mapping_approver","model","policy","generated_at"].map(k=>`<tr><td>${nice(k)}</td><td class="mono">${esc(e.audit[k])}</td></tr>`).join("")}</table>
+      </div>
+    </div>
+  </details>`).join("");
+
+  // policy & means
+  $("#policy").innerHTML = `<table><tr><th>Validator</th><th>Threshold</th></tr>${Object.entries(th).map(([k,v])=>`<tr><td class="mono">${k}</td><td class="num">≥ ${v}</td></tr>`).join("")}</table>`;
+  $("#means").innerHTML = Object.entries(m.validator_means).map(([k,v])=>`<div class="score"><span>${esc(k)}</span><div class="bar"><i class="${v>=th[k]?"ok":"bad"}" style="width:${v*100}%"></i></div><span class="mono">${v.toFixed(2)}</span></div>`).join("") + `<div class="note">${m.pass} of ${total} exceptions passed (${(m.pass/total*100).toFixed(0)}%). Models: ${esc(m.models.join(", "))}.</div>`;
+
+  // waterfall
+  const end = Math.max(...R.spans.map(s=>s.start_ms+s.ms));
+  const TYPES = {AGENT_EXEC:"Agent",MODEL_EXEC:"Model call",TOOL_EXEC:"Tool",HUMAN_REVIEW:"Human",VALIDATION:"Validation"};
+  $("#legend").innerHTML = Object.entries(TYPES).map(([k,v])=>`<span><i class="seg ${k}" style="position:static;display:inline-block"></i>${v}</span>`).join("");
+  const shown = R.spans.filter((s,i)=>!(s.type==="MODEL_EXEC"&&/^(classify|rationale)/.test(s.name)) || /EX-000[12]$/.test(s.name));
+  $("#wf").innerHTML = shown.map(s=>`<div class="row"><span class="mono" title="${esc(s.name)}" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(s.name)}</span><div class="track"><div class="seg ${s.type}" style="left:${s.start_ms/end*100}%;width:${Math.max(.4,s.ms/end*100)}%"></div></div><span class="mono" style="text-align:right">${s.ms.toFixed(1)} ms</span></div>`).join("");
+  const hidden = R.spans.length - shown.length;
+  $("#lat").innerHTML = `${R.spans.length} spans in this run${hidden?` (${hidden} per-exception model calls collapsed)`:""} · ${m.tokens.toLocaleString()} tokens · Human events: ${esc(m.human_events.join(", "))}`;
+
+  // accuracy
+  $("#acc").innerHTML = `<h3 style="margin:0 0 8px;font-size:15px">Detection vs seeded errors</h3>
+    <table><tr><th>Type</th><th class="num">Seeded</th><th class="num">Found</th></tr>${[...new Set(D.answer_key.map(a=>a.type))].map(t=>{
+      const seeded = D.answer_key.filter(a=>a.type===t).length, found = R.entries.filter(e=>e.exception_type===t).length;
+      return `<tr><td>${nice(t)}</td><td class="num">${seeded}</td><td class="num">${found}</td></tr>`}).join("")}</table>
+    <div class="note">Missed: ${s.missed.length} · False positives: ${s.false_positives.length}</div>`;
+  const b = D.baseline, ph = "_note" in b;
+  $("#base").innerHTML = `<h3 style="margin:0 0 8px;font-size:15px">Against the Week 1 baseline</h3>
+    <table><tr><th>Measure</th><th class="num">Manual</th><th class="num">Agent</th></tr>
+    <tr><td>Recall</td><td class="num">${b.recall}</td><td class="num">${s.recall}</td></tr>
+    <tr><td>Precision</td><td class="num">${b.precision}</td><td class="num">${s.precision}</td></tr>
+    <tr><td>Time per reconciliation</td><td class="num">${b.minutes_per_reconciliation} min</td><td class="num">${(latency/1000).toFixed(1)} s</td></tr>
+    <tr><td>Exceptions with written rationale</td><td class="num">${b.exceptions_with_written_rationale_pct}%</td><td class="num">100%</td></tr>
+    <tr><td>Complete audit trail</td><td class="num">${b.audit_trail_complete_pct}%</td><td class="num">100%</td></tr></table>
+    ${ph?`<div class="reasons" style="background:#fff7e6;color:#8a5300">Manual-process figures are <b>placeholders</b>. In the engagement they are recorded in Week 1 by running samples of the current process through the same checks.</div>`:""}`;
+}
+
+$("#toggle").onclick = e => { if(!e.target.dataset.i) return; R = D.runs[+e.target.dataset.i];
+  $("#toggle").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b===e.target)); filter = R.chaos ? "BLOCK" : "ALL"; render(); };
+$("#mapTabs").onclick = e => { if(e.target.dataset.k){ mapKey = e.target.dataset.k; render(); } };
+$("#filters").onclick = e => { if(e.target.dataset.f){ filter = e.target.dataset.f; render(); } };
+$("#foot").innerHTML = `Built by GitHub Actions from real runs of the agent (run ids <span class="mono">${D.runs.map(r=>r.run_id).join(", ")}</span>). LLM steps use deterministic fallbacks in this static build; set <code>OPENAI_API_KEY</code> to use a live model. Disseqt SDK calls go through a local stand-in with the same interface. · <a href="data/remediation_log_standard.csv" download>Remediation log (CSV)</a> · <a href="https://github.com/${D.repo}">Source</a>`;
+render();
+</script>
+</body>
+</html>

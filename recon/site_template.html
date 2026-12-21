@@ -249,9 +249,9 @@ function render(){
   const b = D.baseline, nm = v => (v === null || v === undefined) ? "Not yet measured" : v, measured = b.recall !== null && b.recall !== undefined;
   $("#base").innerHTML = `<h3 style="margin:0 0 8px;font-size:15px">Against the Week 1 baseline</h3>
     <table><tr><th>Measure</th><th class="num">Manual</th><th class="num">Agent</th></tr>
-    <tr><td>Recall</td><td class="num">${nm(b.recall)}</td><td class="num">${s.recall}</td></tr>
-    <tr><td>Precision</td><td class="num">${nm(b.precision)}</td><td class="num">${s.precision}</td></tr>
-    <tr><td>Time per reconciliation</td><td class="num">${b.minutes_per_reconciliation == null ? "Not yet measured" : b.minutes_per_reconciliation + " min"}</td><td class="num">${(latency/1000).toFixed(1)} s</td></tr>
+    <tr><td>Recall</td><td class="num">${nm(b.recall)}</td><td class="num">${s.recall.toFixed(2)}</td></tr>
+    <tr><td>Precision</td><td class="num">${nm(b.precision)}</td><td class="num">${s.precision.toFixed(2)}</td></tr>
+    <tr><td>Time per reconciliation</td><td class="num">${b.minutes_per_reconciliation == null ? "Not yet measured" : b.minutes_per_reconciliation + " min"}</td><td class="num">${(latency/1000).toFixed(2)}s</td></tr>
     <tr><td>Exceptions with written rationale</td><td class="num">${b.exceptions_with_written_rationale_pct == null ? "Not yet measured" : b.exceptions_with_written_rationale_pct + "%"}</td><td class="num">100%</td></tr>
     <tr><td>Complete audit trail</td><td class="num">${b.audit_trail_complete_pct == null ? "Not yet measured" : b.audit_trail_complete_pct + "%"}</td><td class="num">100%</td></tr></table>
     ${measured?"":`<div class="reasons" style="background:#fff7e6;color:#8a5300">The manual process has <b>not been measured yet</b>. In the engagement these figures are recorded in Week 1 by running samples of the current process through the same checks.</div>`}`;

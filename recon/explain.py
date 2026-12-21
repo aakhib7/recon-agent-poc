@@ -55,7 +55,7 @@ def classify(dq, trace_id: str, ex: dict) -> dict:
     user = json.dumps({"signal": ex["signal"], "evidence": ex["evidence"]})
     out = call_json(dq, trace_id, f"classify:{ex['exception_id']}", CLASSIFY_SYSTEM, user,
                     lambda: {"label": SIGNAL_TO_TYPE[ex["signal"]], "confidence": 1.0})
-    label = out.get("label")
+    label = out.get("label") if isinstance(out, dict) else None
     if label not in EXCEPTION_SET:          # hard constraint: never leave the fixed set
         label = SIGNAL_TO_TYPE[ex["signal"]]
         out["coerced"] = True
@@ -67,4 +67,5 @@ def draft_rationale(dq, trace_id: str, ex: dict) -> str:
                        "evidence": ex["evidence"], "suggested_action": ROUTING[ex["label"]][2]})
     out = call_json(dq, trace_id, f"rationale:{ex['exception_id']}", RATIONALE_SYSTEM, user,
                     lambda: {"rationale": template_rationale(ex)})
-    return out.get("rationale") or template_rationale(ex)
+    r = out.get("rationale") if isinstance(out, dict) else None
+    return r if isinstance(r, str) and r.strip() else template_rationale(ex)

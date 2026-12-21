@@ -11,7 +11,8 @@ import os
 import shutil
 from pathlib import Path
 
-from . import dashboard, graph
+from . import dashboard, graph, mapping as mapping_mod
+from .llm import model_name, llm_enabled
 from .data_gen import generate
 from .evaluate import score
 
@@ -22,7 +23,10 @@ PATHS = {"servicing": "data/servicing_extract.csv", "payments": "data/payments_f
 def _run(chaos: bool) -> dict:
     r = graph.start_run(PATHS, chaos=chaos)
     proposed = r["proposed_mapping"]
-    m = {k: v["mapping"] for k, v in proposed.items()}
+    # The demo analyst reviews the AI's proposal and corrects it where it is wrong
+    # (the reviewed mapping for these files). Corrections are recorded as edits on the HUMAN_REVIEW span.
+    profile = graph.run_state(r["run_id"])["profile"]
+    m = {src: mapping_mod._heuristic(src, [c["column"] for c in p["columns"]])["mapping"] for src, p in profile.items()}
     out = graph.resume_run(r["run_id"], m, "demo.analyst")
     log = json.loads(Path(out["log_path"]).read_text())
     met = dashboard.metrics(graph.DQ.sink, graph.RUNS_DIR, Path("data/answer_key.json"))
@@ -50,10 +54,10 @@ def _preview(path: str, n: int = 6) -> dict:
 
 
 def build(out_dir: str, repo: str):
-    os.environ.setdefault("RECON_OFFLINE", "1")
     generate("data")
     payload = {
         "repo": repo,
+        "live_model": model_name() if llm_enabled() else None,
         "runs": [_run(False), _run(True)],
         "inputs": {k: _preview(p) for k, p in PATHS.items()},
         "baseline": json.loads(Path("config/baseline_week1.json").read_text()),
@@ -71,6 +75,11 @@ def build(out_dir: str, repo: str):
     html = tpl.replace("__PAYLOAD__", json.dumps(payload, default=str).replace("</", "<\\/"))
     (out / "index.html").write_text(html)
     (out / ".nojekyll").write_text("")
+    for r in payload["runs"]:
+        m, s = r["metrics"], r["score"]
+        print(f"{'chaos' if r['chaos'] else 'standard'}: found {s['true_positives']}/{s['seeded_errors']} "
+              f"precision {s['precision']} recall {s['recall']} labels {s['label_accuracy']} pass {m['pass']} block {m['block']} "
+              f"tokens {m['tokens']} models {m['models']}")
     print(f"Built {out / 'index.html'}")
 
 

@@ -71,7 +71,14 @@ def propose(dq, trace_id: str, profile: dict) -> dict:
         })
         out = call_json(dq, trace_id, f"propose_mapping:{source}", SYSTEM, user,
                         lambda s=source, c=cols: _heuristic(s, c))
-        proposals[source] = out
+        m = out.get("mapping") if isinstance(out, dict) else None
+        if not isinstance(m, dict):
+            m = {}
+        # keep only canonical fields; anything not a real column name is shown as unmapped
+        clean = {f: (m.get(f) if isinstance(m.get(f), str) else None) for f in CANONICAL[source]}
+        conf = out.get("confidence") if isinstance(out, dict) and isinstance(out.get("confidence"), dict) else {}
+        conf = {f: (float(conf[f]) if isinstance(conf.get(f), (int, float)) else 0.0) for f in CANONICAL[source]}
+        proposals[source] = {"mapping": clean, "confidence": conf}
     return proposals
 
 

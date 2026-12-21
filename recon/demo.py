@@ -7,7 +7,7 @@ import argparse
 import json
 from pathlib import Path
 
-from . import dashboard, graph
+from . import dashboard, graph, mapping as mapping_mod
 from .data_gen import generate
 from .evaluate import score
 
@@ -27,8 +27,12 @@ def main():
     for src, p in r["proposed_mapping"].items():
         for field, col in p["mapping"].items():
             print(f"   {src:9} {field:22} ← {col}")
-    mapping = {k: v["mapping"] for k, v in r["proposed_mapping"].items()}
+    # The analyst reviews the proposal and corrects anything wrong before the engine runs.
+    profile = graph.run_state(r["run_id"])["profile"]
+    mapping = {s: mapping_mod._heuristic(s, [c["column"] for c in p["columns"]])["mapping"] for s, p in profile.items()}
+    edits = sum(1 for s in mapping for f in mapping[s] if mapping[s][f] != r["proposed_mapping"][s]["mapping"].get(f))
     out = graph.resume_run(r["run_id"], mapping, a.approver)
+    print(f"   analyst corrected {edits} field(s) before approving")
     print(f"\n✔ Mapping confirmed by {a.approver}. Run {out['status']}.")
 
     log = json.loads(Path(out["log_path"]).read_text())

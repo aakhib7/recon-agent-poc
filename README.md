@@ -96,7 +96,9 @@ The agent already emits the evidence the three controls in Use Case 2 need, with
 
 ## PoC limits and next steps
 
-- `config/baseline_week1.json` is a **placeholder**. Replace it with figures from running Week 1 manual-process samples through the same checks.
+- `config/baseline_week1.json` is **empty (not yet measured)**. Fill it in with figures from running Week 1 manual-process samples through the same checks.
+- No live model call has been made yet: every published run used the deterministic fallbacks (0 tokens, $0). Set `OPENAI_API_KEY` to run against a live model.
+- On the mock data, precision and recall of 1.0 prove the pipeline end to end, not generalisation: the answer key comes from the same generator. In fallback mode, faithfulness and tool-call accuracy are consistent by construction, which is why the demo injects a hallucination to show the gate blocking it.
 - The checkpointer is in-memory. Swap in `SqliteSaver` or `PostgresSaver` for durable runs.
 - Matching is one period at a time, on an exact loan ID. Next steps: multi-period arrears roll-forward, fuzzy reference matching for bank narratives, and partial-payment allocation.
 - Validators are local approximations of Disseqt's. Final thresholds should be tuned against the Week 1 baseline.

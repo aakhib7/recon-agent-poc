@@ -22,8 +22,8 @@ def score(log_path: str, answer_key_path: str) -> dict:
         "precision": round(precision, 3),
         "recall": round(recall, 3),
         "vs_week1_baseline": {
-            "precision_delta": round(precision - base["precision"], 3),
-            "recall_delta": round(recall - base["recall"], 3),
-            "baseline_is_placeholder": "_note" in base,
+            "precision_delta": None if base.get("precision") is None else round(precision - base["precision"], 3),
+            "recall_delta": None if base.get("recall") is None else round(recall - base["recall"], 3),
+            "baseline_measured": base.get("recall") is not None,
         },
     }

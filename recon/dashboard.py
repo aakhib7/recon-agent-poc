@@ -85,7 +85,7 @@ def render(m: dict) -> str:
     <div><b>${r['cost_usd']:.4f}</b><span>LLM cost</span></div>
     <div><b>{acc.get('recall', '–')}</b><span>recall vs seeded errors</span></div>
     <div><b>{acc.get('precision', '–')}</b><span>precision</span></div>
-    <div><b>{drift.get('recall_delta', '–')}</b><span>recall Δ vs Week 1</span></div>
+    <div><b>{drift.get('recall_delta') if drift.get('recall_delta') is not None else '–'}</b><span>recall Δ vs Week 1</span></div>
   </div>
   <p class='muted'>Models: {e(', '.join(r['models']))} · Human oversight events: {e(', '.join(r['human_events']) or 'none')}</p>
   <div class='grid'>
@@ -111,5 +111,5 @@ td,th{{padding:4px 6px;border-bottom:1px solid #eef0f3;text-align:left}} .n{{tex
 summary{{cursor:pointer;margin-top:12px;font-weight:600}}
 </style></head><body>
 <header><h1 style='margin:0;font-size:18px'>Reconciliation agent</h1>
-<p>Local view of Disseqt traces · Week 1 baseline: recall {base.get('recall')}, precision {base.get('precision')}, {base.get('minutes_per_reconciliation')} min per reconciliation{' (placeholder)' if '_note' in base else ''}</p></header>
+<p>Local view of traces from the Disseqt stand-in · Week 1 baseline: {f"recall {base['recall']}, precision {base['precision']}, {base['minutes_per_reconciliation']} min per reconciliation" if base.get('recall') is not None else 'not yet measured'}</p></header>
 <main>{''.join(cards) or '<p>No runs yet.</p>'}</main></body></html>"""

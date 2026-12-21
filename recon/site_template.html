@@ -70,6 +70,7 @@ footer{color:var(--muted);font-size:13px;padding:30px 0 50px;border-top:1px soli
     <div class="eyebrow">Proof of concept · Use Case 1</div>
     <h1>Reconciliation &amp; Anomaly Detection Agent</h1>
     <p class="lead">Reconciles a mortgage servicing extract against a bank payments file and an investor report. The LLM maps, classifies and explains; <b>every number is computed by deterministic code</b>; an analyst confirms the mapping before anything runs; and each exception is checked by validators that return a single PASS or BLOCK before it reaches a person.</p>
+    <p class="lead" style="font-size:14px;opacity:.75">Built against a local stand-in for the Disseqt SDK with the same span, validator and policy interface; swapping in the real SDK is one import, and registry registration is Week 1. No live model call has been made yet: these runs use deterministic fallbacks for the AI steps.</p>
     <div class="btns">
       <a class="btn primary" id="cs" target="_blank" rel="noopener">▶ Run the live API in Codespaces</a>
       <a class="btn" id="gh" target="_blank" rel="noopener">View source on GitHub</a>
@@ -184,7 +185,7 @@ function render(){
   $("#kpis").innerHTML = [
     [`${s.true_positives}/${s.seeded_errors}`,"seeded errors detected"],
     [s.precision.toFixed(2),"precision"],[s.recall.toFixed(2),"recall"],
-    [m.pass,"PASS → analyst"],[m.block,"BLOCK → held for review"],
+    [m.pass,`PASS → analyst (${R.chaos?"injected run":"standard run"})`],[m.block,`BLOCK → held (${R.chaos?"injected run":"standard run"})`],
     [`${(latency/1000).toFixed(2)}s`,"end-to-end run time"],
     [m.cost_usd>0?`$${m.cost_usd.toFixed(4)}`:"$0",m.cost_usd>0?"LLM cost this run":"LLM cost (offline fallback)"],
   ].map(([b,t])=>`<div class="kpi"><b>${b}</b><span>${t}</span></div>`).join("");
@@ -240,15 +241,15 @@ function render(){
       const seeded = D.answer_key.filter(a=>a.type===t).length, found = R.entries.filter(e=>e.exception_type===t).length;
       return `<tr><td>${nice(t)}</td><td class="num">${seeded}</td><td class="num">${found}</td></tr>`}).join("")}</table>
     <div class="note">Missed: ${s.missed.length} · False positives: ${s.false_positives.length}</div>`;
-  const b = D.baseline, ph = "_note" in b;
+  const b = D.baseline, nm = v => (v === null || v === undefined) ? "Not yet measured" : v, measured = b.recall !== null && b.recall !== undefined;
   $("#base").innerHTML = `<h3 style="margin:0 0 8px;font-size:15px">Against the Week 1 baseline</h3>
     <table><tr><th>Measure</th><th class="num">Manual</th><th class="num">Agent</th></tr>
-    <tr><td>Recall</td><td class="num">${b.recall}</td><td class="num">${s.recall}</td></tr>
-    <tr><td>Precision</td><td class="num">${b.precision}</td><td class="num">${s.precision}</td></tr>
-    <tr><td>Time per reconciliation</td><td class="num">${b.minutes_per_reconciliation} min</td><td class="num">${(latency/1000).toFixed(1)} s</td></tr>
-    <tr><td>Exceptions with written rationale</td><td class="num">${b.exceptions_with_written_rationale_pct}%</td><td class="num">100%</td></tr>
-    <tr><td>Complete audit trail</td><td class="num">${b.audit_trail_complete_pct}%</td><td class="num">100%</td></tr></table>
-    ${ph?`<div class="reasons" style="background:#fff7e6;color:#8a5300">Manual-process figures are <b>placeholders</b>. In the engagement they are recorded in Week 1 by running samples of the current process through the same checks.</div>`:""}`;
+    <tr><td>Recall</td><td class="num">${nm(b.recall)}</td><td class="num">${s.recall}</td></tr>
+    <tr><td>Precision</td><td class="num">${nm(b.precision)}</td><td class="num">${s.precision}</td></tr>
+    <tr><td>Time per reconciliation</td><td class="num">${b.minutes_per_reconciliation == null ? "Not yet measured" : b.minutes_per_reconciliation + " min"}</td><td class="num">${(latency/1000).toFixed(1)} s</td></tr>
+    <tr><td>Exceptions with written rationale</td><td class="num">${b.exceptions_with_written_rationale_pct == null ? "Not yet measured" : b.exceptions_with_written_rationale_pct + "%"}</td><td class="num">100%</td></tr>
+    <tr><td>Complete audit trail</td><td class="num">${b.audit_trail_complete_pct == null ? "Not yet measured" : b.audit_trail_complete_pct + "%"}</td><td class="num">100%</td></tr></table>
+    ${measured?"":`<div class="reasons" style="background:#fff7e6;color:#8a5300">The manual process has <b>not been measured yet</b>. In the engagement these figures are recorded in Week 1 by running samples of the current process through the same checks.</div>`}`;
 }
 
 $("#toggle").onclick = e => { if(!e.target.dataset.i) return; R = D.runs[+e.target.dataset.i];

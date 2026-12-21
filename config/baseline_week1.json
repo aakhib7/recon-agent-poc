@@ -1,10 +1,10 @@
 {
-  "_note": "PLACEHOLDER. Replace with figures recorded in Week 1 by running samples of the current manual process through the same checks. The PoC is measured against this file, not an estimate.",
+  "_note": "Not yet measured. Fill in during Week 1 by running samples of the current manual process through the same checks. Until then every comparison shows 'not yet measured'.",
   "process": "manual spreadsheet reconciliation",
-  "sample_size_loans": 60,
-  "minutes_per_reconciliation": 180,
-  "recall": 0.73,
-  "precision": 0.89,
-  "exceptions_with_written_rationale_pct": 40,
-  "audit_trail_complete_pct": 55
+  "sample_size_loans": null,
+  "minutes_per_reconciliation": null,
+  "recall": null,
+  "precision": null,
+  "exceptions_with_written_rationale_pct": null,
+  "audit_trail_complete_pct": null
 }

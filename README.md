@@ -15,7 +15,7 @@ This is a LangGraph + FastAPI agent that reconciles a mortgage servicing extract
 ```bash
 pip install -r requirements.txt
 RECON_OFFLINE=1 python -m recon.demo --chaos     # end-to-end demo, prints results
-RECON_OFFLINE=1 python -m pytest -q              # 6 tests
+RECON_OFFLINE=1 python -m pytest -q              # 7 tests
 uvicorn recon.api:app --reload                   # API: /docs   Dashboard: /dashboard
 ```
 

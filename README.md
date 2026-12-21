@@ -21,7 +21,15 @@ uvicorn recon.api:app --reload                   # API: /docs   Dashboard: /dash
 
 The Pages walkthrough is rebuilt from real agent runs by `.github/workflows/pages.yml` on every push to `main`. CI runs the tests and demo on every push.
 
-The AI steps are provider-agnostic. Set `ANTHROPIC_API_KEY` to use Claude (default model `claude-haiku-5-5`), or `OPENAI_API_KEY` to use the client's OpenAI account, and drop `RECON_OFFLINE`. If both are set, Claude is used unless `RECON_PROVIDER=openai`. In Codespaces, add the key as a Codespaces secret. Never commit it. Every LLM step has a deterministic fallback, so the demo runs with no key and no network.
+The AI steps are provider-agnostic. Set `ANTHROPIC_API_KEY` to use Claude (default model `claude-haiku-5-5`), or `OPENAI_API_KEY` to use the client's OpenAI account, and drop `RECON_OFFLINE`. If both are set, Claude is used unless `RECON_PROVIDER=openai`. In Codespaces, add the key as a Codespaces secret. Never commit it.
+
+Any OpenAI-compatible service also works by setting `OPENAI_BASE_URL`, `OPENAI_API_KEY` and `RECON_MODEL`. For example, a free local model with no key and no data leaving the machine:
+
+```bash
+curl -fsSL https://ollama.com/install.sh | sh && ollama serve & sleep 5 && ollama pull qwen2.5:3b
+export OPENAI_BASE_URL=http://localhost:11434/v1 OPENAI_API_KEY=ollama RECON_MODEL=qwen2.5:3b
+python -m recon.demo --chaos
+``` Every LLM step has a deterministic fallback, so the demo runs with no key and no network.
 
 ## Pipeline
 

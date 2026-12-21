@@ -41,6 +41,8 @@ def model_name() -> str:
 
 def _prices(p):
     _, pin, pout = DEFAULTS[p]
+    if p == "openai" and os.getenv("OPENAI_BASE_URL"):
+        pin = pout = 0.0   # another OpenAI-compatible service (Ollama, Groq, Gemini...): set RECON_PRICE_* if it charges
     return float(os.getenv("RECON_PRICE_IN", pin)), float(os.getenv("RECON_PRICE_OUT", pout))
 
 

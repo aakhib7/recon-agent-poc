@@ -1,51 +1,100 @@
 """Thin LLM wrapper. Every call is a MODEL_EXEC span.
 
-Uses the client's OpenAI account when OPENAI_API_KEY is set; otherwise runs a
-deterministic fallback so the PoC demos offline. The LLM is only ever asked to
-map, classify (from a fixed set) or explain — never to do arithmetic.
+Provider-agnostic: uses Claude when ANTHROPIC_API_KEY is set, OpenAI when
+OPENAI_API_KEY is set (RECON_PROVIDER=anthropic|openai picks if both are), and a
+deterministic fallback otherwise so the PoC demos offline. The LLM is only ever
+asked to map, classify (from a fixed set) or explain — never to do arithmetic.
 """
 import json
 import os
+import re
 
 from disseqt_stub import SpanType
 
-MODEL = os.getenv("RECON_MODEL", "gpt-4o-mini")
-# USD per 1M tokens (input, output). Override via env for other models.
-PRICE_IN = float(os.getenv("RECON_PRICE_IN", "0.15"))
-PRICE_OUT = float(os.getenv("RECON_PRICE_OUT", "0.60"))
+# provider -> (default model, USD per 1M input tokens, USD per 1M output tokens)
+DEFAULTS = {
+    "anthropic": ("claude-haiku-5-5", 0.10, 0.50),   # Haiku 5.5, prompts under 100K tokens
+    "openai": ("gpt-4o-mini", 0.15, 0.60),
+}
 
-_client = None
+_clients = {}
+
+
+def provider() -> str | None:
+    if os.getenv("RECON_OFFLINE") == "1":
+        return None
+    want = os.getenv("RECON_PROVIDER", "").lower()
+    has = {"anthropic": bool(os.getenv("ANTHROPIC_API_KEY")), "openai": bool(os.getenv("OPENAI_API_KEY"))}
+    if want in has:
+        return want if has[want] else None
+    return "anthropic" if has["anthropic"] else ("openai" if has["openai"] else None)
 
 
 def llm_enabled() -> bool:
-    return bool(os.getenv("OPENAI_API_KEY")) and os.getenv("RECON_OFFLINE") != "1"
+    return provider() is not None
 
 
-def _openai():
-    global _client
-    if _client is None:
-        from openai import OpenAI
-        _client = OpenAI()
-    return _client
+def model_name() -> str:
+    p = provider()
+    return os.getenv("RECON_MODEL") or (DEFAULTS[p][0] if p else "deterministic-fallback")
+
+
+def _prices(p):
+    _, pin, pout = DEFAULTS[p]
+    return float(os.getenv("RECON_PRICE_IN", pin)), float(os.getenv("RECON_PRICE_OUT", pout))
+
+
+def _client(p):
+    if p not in _clients:
+        if p == "anthropic":
+            import anthropic
+            _clients[p] = anthropic.Anthropic()
+        else:
+            from openai import OpenAI
+            _clients[p] = OpenAI()
+    return _clients[p]
+
+
+def _parse_json(text: str) -> dict:
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        m = re.search(r"\{.*\}", text, re.S)
+        if not m:
+            raise
+        return json.loads(m.group(0))
+
+
+def _call(p, system, user):
+    model = model_name()
+    if p == "anthropic":
+        r = _client(p).messages.create(
+            model=model, max_tokens=800,
+            system=system + " Respond with a single JSON object and nothing else.",
+            messages=[{"role": "user", "content": user}],
+        )
+        text = "".join(b.text for b in r.content if getattr(b, "type", "") == "text")
+        return text, r.usage.input_tokens, r.usage.output_tokens
+    r = _client(p).chat.completions.create(
+        model=model, temperature=0, response_format={"type": "json_object"},
+        messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
+    )
+    return r.choices[0].message.content, r.usage.prompt_tokens, r.usage.completion_tokens
 
 
 def call_json(dq, trace_id: str, name: str, system: str, user: str, fallback):
     """Ask for a JSON object. `fallback()` returns the same shape offline or on error."""
     messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
     with dq.span(SpanType.MODEL_EXEC, name, trace_id, input_messages=messages) as s:
-        if llm_enabled():
+        p = provider()
+        if p:
             try:
-                r = _openai().chat.completions.create(
-                    model=MODEL, messages=messages, temperature=0,
-                    response_format={"type": "json_object"},
-                )
-                text = r.choices[0].message.content
-                u = r.usage
-                cost = (u.prompt_tokens * PRICE_IN + u.completion_tokens * PRICE_OUT) / 1e6
-                s.set(model=MODEL, prompt_tokens=u.prompt_tokens,
-                      completion_tokens=u.completion_tokens, cost_usd=round(cost, 6),
+                text, tin, tout = _call(p, system, user)
+                pin, pout = _prices(p)
+                s.set(provider=p, model=model_name(), prompt_tokens=tin, completion_tokens=tout,
+                      cost_usd=round((tin * pin + tout * pout) / 1e6, 6),
                       output_messages=[{"role": "assistant", "content": text}])
-                return json.loads(text)
+                return _parse_json(text)
             except Exception as e:  # fall through to deterministic path, but record it
                 s.set(llm_error=repr(e))
         out = fallback()

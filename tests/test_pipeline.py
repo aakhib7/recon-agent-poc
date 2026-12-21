@@ -68,3 +68,21 @@ def test_api_flow():
     trace = c.get(f"/runs/{r['run_id']}/trace").json()
     assert {"AGENT_EXEC", "MODEL_EXEC", "TOOL_EXEC", "HUMAN_REVIEW", "VALIDATION"} <= {s["type"] for s in trace}
     assert c.get("/dashboard").status_code == 200
+
+
+def test_claude_path_parses_and_costs(monkeypatch):
+    from types import SimpleNamespace
+    from recon import llm
+    from disseqt_stub import DisseqtAgenticClient
+    monkeypatch.delenv("RECON_OFFLINE", raising=False)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test")
+    fake = SimpleNamespace(messages=SimpleNamespace(create=lambda **kw: SimpleNamespace(
+        content=[SimpleNamespace(type="text", text='Here you go: {"label": "MISSING_PAYMENT", "confidence": 0.9}')],
+        usage=SimpleNamespace(input_tokens=1000, output_tokens=200))))
+    monkeypatch.setitem(llm._clients, "anthropic", fake)
+    dq = DisseqtAgenticClient("p", "s", "a", sink="runs/test_traces.jsonl")
+    out = llm.call_json(dq, "t1", "classify:x", "sys", "user", lambda: {"label": "FALLBACK"})
+    assert out["label"] == "MISSING_PAYMENT"
+    span = dq.read_trace("t1")[-1]["attributes"]
+    assert span["model"] == "claude-haiku-5-5" and span["prompt_tokens"] == 1000
+    assert abs(span["cost_usd"] - (1000 * 0.10 + 200 * 0.50) / 1e6) < 1e-9

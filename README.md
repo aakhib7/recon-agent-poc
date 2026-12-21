@@ -21,7 +21,7 @@ uvicorn recon.api:app --reload                   # API: /docs   Dashboard: /dash
 
 The Pages walkthrough is rebuilt from real agent runs by `.github/workflows/pages.yml` on every push to `main`. CI runs the tests and demo on every push.
 
-To use the client's OpenAI account, set `OPENAI_API_KEY` and drop `RECON_OFFLINE`. In Codespaces, add it as a Codespaces secret named `OPENAI_API_KEY`. Never commit it. Every LLM step has a deterministic fallback, so the demo runs with no key and no network.
+The AI steps are provider-agnostic. Set `ANTHROPIC_API_KEY` to use Claude (default model `claude-haiku-5-5`), or `OPENAI_API_KEY` to use the client's OpenAI account, and drop `RECON_OFFLINE`. If both are set, Claude is used unless `RECON_PROVIDER=openai`. In Codespaces, add the key as a Codespaces secret. Never commit it. Every LLM step has a deterministic fallback, so the demo runs with no key and no network.
 
 ## Pipeline
 
@@ -97,7 +97,7 @@ The agent already emits the evidence the three controls in Use Case 2 need, with
 ## PoC limits and next steps
 
 - `config/baseline_week1.json` is **empty (not yet measured)**. Fill it in with figures from running Week 1 manual-process samples through the same checks.
-- No live model call has been made yet: every published run used the deterministic fallbacks (0 tokens, $0). Set `OPENAI_API_KEY` to run against a live model.
+- No live model call has been made yet: every published run used the deterministic fallbacks (0 tokens, $0). Set `ANTHROPIC_API_KEY` (or `OPENAI_API_KEY`) to run against a live model.
 - On the mock data, precision and recall of 1.0 prove the pipeline end to end, not generalisation: the answer key comes from the same generator. In fallback mode, faithfulness and tool-call accuracy are consistent by construction, which is why the demo injects a hallucination to show the gate blocking it.
 - The checkpointer is in-memory. Swap in `SqliteSaver` or `PostgresSaver` for durable runs.
 - Matching is one period at a time, on an exact loan ID. Next steps: multi-period arrears roll-forward, fuzzy reference matching for bank narratives, and partial-payment allocation.

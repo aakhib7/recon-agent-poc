@@ -256,7 +256,7 @@ $("#toggle").onclick = e => { if(!e.target.dataset.i) return; R = D.runs[+e.targ
   $("#toggle").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b===e.target)); filter = R.chaos ? "BLOCK" : "ALL"; render(); };
 $("#mapTabs").onclick = e => { if(e.target.dataset.k){ mapKey = e.target.dataset.k; render(); } };
 $("#filters").onclick = e => { if(e.target.dataset.f){ filter = e.target.dataset.f; render(); } };
-$("#foot").innerHTML = `Built by GitHub Actions from real runs of the agent (run ids <span class="mono">${D.runs.map(r=>r.run_id).join(", ")}</span>). LLM steps use deterministic fallbacks in this static build; set <code>OPENAI_API_KEY</code> to use a live model. Disseqt SDK calls go through a local stand-in with the same interface. · <a href="data/remediation_log_standard.csv" download>Remediation log (CSV)</a> · <a href="https://github.com/${D.repo}">Source</a>`;
+$("#foot").innerHTML = `Built by GitHub Actions from real runs of the agent (run ids <span class="mono">${D.runs.map(r=>r.run_id).join(", ")}</span>). LLM steps use deterministic fallbacks in this static build; set <code>ANTHROPIC_API_KEY</code> (Claude) or <code>OPENAI_API_KEY</code> to use a live model. Disseqt SDK calls go through a local stand-in with the same interface. · <a href="data/remediation_log_standard.csv" download>Remediation log (CSV)</a> · <a href="https://github.com/${D.repo}">Source</a>`;
 render();
 </script>
 </body>

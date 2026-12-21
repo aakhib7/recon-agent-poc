@@ -21,7 +21,7 @@ from langgraph.types import Command, interrupt
 from disseqt_stub import DisseqtAgenticClient, SpanType
 
 from . import engine, explain, ingest, mapping, validators
-from .llm import MODEL, llm_enabled
+from .llm import model_name
 from .schema import ROUTING
 
 ENGINE_VERSION = "recon-engine/0.1.0"
@@ -184,7 +184,7 @@ def emit_log(state: State):
                     "source_rows": r["source_rows"],
                     "mapping_hash": mhash,
                     "mapping_approver": state.get("mapping_approver"),
-                    "model": MODEL if llm_enabled() else "deterministic-fallback",
+                    "model": model_name(),
                     "policy": f"{v['policy_id']}@{v['policy_version']}",
                     "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                 },

@@ -9,7 +9,7 @@ import json
 import os
 import re
 
-from disseqt_stub import SpanType
+from .telemetry import SpanType
 
 # provider -> (default model, USD per 1M input tokens, USD per 1M output tokens)
 DEFAULTS = {

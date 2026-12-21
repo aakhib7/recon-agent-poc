@@ -73,7 +73,7 @@ def test_api_flow():
 def test_claude_path_parses_and_costs(monkeypatch):
     from types import SimpleNamespace
     from recon import llm
-    from disseqt_stub import DisseqtAgenticClient
+    from recon.telemetry import DisseqtAgenticClient
     monkeypatch.delenv("RECON_OFFLINE", raising=False)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test")
     fake = SimpleNamespace(messages=SimpleNamespace(create=lambda **kw: SimpleNamespace(

@@ -1,10 +1,8 @@
 """Local stand-in for the Disseqt SDK.
 
-Mirrors the interface described in the engagement brief so the real SDK can be
-dropped in by changing one import:
-
-    from disseqt_stub import DisseqtAgenticClient, SpanType      # PoC
-    # from disseqt import DisseqtAgenticClient, SpanType         # production
+Mirrors the interface described in the engagement brief. The agent imports it
+only through recon/telemetry.py, so the real SDK drops in by changing that one
+import (plus configuring its credentials and endpoint).
 
 Spans are written as JSON lines to runs/traces.jsonl; the dashboard reads them.
 """

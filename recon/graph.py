@@ -18,7 +18,7 @@ from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 
-from disseqt_stub import DisseqtAgenticClient, SpanType
+from .telemetry import DisseqtAgenticClient, SpanType
 
 from . import engine, explain, ingest, mapping, validators
 from .llm import model_name

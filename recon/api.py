@@ -12,7 +12,7 @@ from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
-from disseqt_stub import SpanType
+from .telemetry import SpanType
 
 from . import dashboard, graph
 from .data_gen import generate

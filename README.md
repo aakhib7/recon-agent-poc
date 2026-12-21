@@ -80,7 +80,7 @@ Result on the default data: **12/12 detected, precision 1.0, recall 1.0.** With 
 - `HUMAN_REVIEW`: mapping confirmation and per-exception analyst decisions
 - `VALIDATION`: per-exception scores and verdict
 
-To switch to the real SDK, change one import in `recon/graph.py` and point the validators at Disseqt's hosted endpoints. Validator and policy names stay the same. `/dashboard` is the local equivalent of the Disseqt dashboard view: trace timeline, per-validator scores, PASS/BLOCK rate, tokens and cost per run, latency per step, and drift against the Week 1 baseline.
+To switch to the real SDK, change the one import in `recon/telemetry.py` (every module imports the client from there), configure its credentials and endpoint, and point the validators at Disseqt's hosted endpoints. Validator and policy names stay the same. `/dashboard` is the local equivalent of the Disseqt dashboard view: trace timeline, per-validator scores, PASS/BLOCK rate, tokens and cost per run, latency per step, and drift against the Week 1 baseline.
 
 ## API
 
